@@ -2,10 +2,14 @@ import { isFavorite, toggleFavorite } from './favorites.js';
 import { openRatingModal } from './rating-modal.js';
 import { switchToFavorites } from './exercises.js';
 
+// Зберігаю активну вправу, яка зараз відкрита в модальному вікні
 let activeExercise = null;
 
+// Саме модальне вікно
 const modal = document.getElementById('js-exercise-modal');
 
+// Збираю всі необхідні DOM-елементи в один обʼєкт,
+// щоб не робити багато document.getElementById в коді
 const elements = {
   image: document.getElementById('js-exercise-modal-image'),
   title: document.getElementById('js-exercise-modal-title'),
@@ -18,16 +22,30 @@ const elements = {
 
 // ---------------- FETCH ----------------
 
+/**
+ * Отримую дані вправи з API по id.
+ * Використовую async/await і перевіряю response.ok.
+ */
 async function fetchExerciseById(id) {
-  const response = await fetch(`https://your-energy.b.goit.study/api/exercises/${id}`);
+  const response = await fetch(
+    `https://your-energy.b.goit.study/api/exercises/${id}`
+  );
+
   if (!response.ok) {
     throw new Error('Failed to fetch exercise');
   }
+
   return response.json();
 }
 
 // ---------------- INIT ----------------
 
+/**
+ * Ініціалізація модального вікна:
+ * - закриття по кліку
+ * - кнопка favorites
+ * - кнопка rating
+ */
 export function initExerciseModal() {
   if (!modal) return;
 
@@ -39,6 +57,13 @@ export function initExerciseModal() {
 
 // ---------------- OPEN ----------------
 
+/**
+ * Відкриття модального вікна:
+ * 1. Завантажую вправу
+ * 2. Рендерю дані
+ * 3. Оновлюю кнопку favorites
+ * 4. Блокую скрол
+ */
 export async function openExerciseModal(id) {
   try {
     activeExercise = await fetchExerciseById(id);
@@ -51,12 +76,19 @@ export async function openExerciseModal(id) {
 
     window.addEventListener('keydown', handleEscKey);
   } catch (error) {
+    // Якщо щось пішло не так — можна показати notification
     console.error('Error loading exercise:', error);
   }
 }
 
 // ---------------- CLOSE ----------------
 
+/**
+ * Закриття модалки:
+ * - ховаю її
+ * - повертаю скрол
+ * - знімаю обробник Escape
+ */
 export function closeExerciseModal() {
   modal.classList.add('is-hidden');
   document.body.style.overflow = '';
@@ -65,6 +97,9 @@ export function closeExerciseModal() {
 
 // ---------------- RENDER ----------------
 
+/**
+ * Заповнюю всі поля модалки даними вправи
+ */
 function renderExercise(data) {
   elements.image.src = data.gifUrl;
   elements.title.textContent = data.name;
@@ -75,6 +110,9 @@ function renderExercise(data) {
   updateStars(Math.round(data.rating));
 }
 
+/**
+ * Оновлюю список характеристик (target, bodyPart, equipment тощо)
+ */
 function updateDetails(data) {
   const detailsMap = {
     target: data.target,
@@ -90,8 +128,12 @@ function updateDetails(data) {
   });
 }
 
+/**
+ * Оновлюю зірочки рейтингу
+ */
 function updateStars(rating) {
-  const stars = elements.starsContainer.querySelectorAll('.exercise-modal__star-icon');
+  const stars =
+    elements.starsContainer.querySelectorAll('.exercise-modal__star-icon');
 
   stars.forEach((star, index) => {
     star.classList.toggle('is-active', index < rating);
@@ -100,21 +142,32 @@ function updateStars(rating) {
 
 // ---------------- FAVORITES ----------------
 
+/**
+ * Обробник кнопки "Add to favorites"
+ * Додає або видаляє вправу з localStorage
+ */
 function handleFavoriteClick() {
   if (!activeExercise) return;
 
   const wasAdded = toggleFavorite(activeExercise);
   updateFavoriteUI(wasAdded);
 
+  // Якщо ми на сторінці favorites і видалили вправу —
+  // оновлюємо список
   const isFavoritesPage =
-    document.querySelector('.js-breadcrumb-current')?.style.display === 'none' &&
-    document.querySelector('.exercises__content__header-filters')?.style.display === 'none';
+    document.querySelector('.js-breadcrumb-current')?.style.display ===
+      'none' &&
+    document.querySelector('.exercises__content__header-filters')?.style
+      .display === 'none';
 
   if (!wasAdded && isFavoritesPage) {
     switchToFavorites();
   }
 }
 
+/**
+ * Оновлюю текст кнопки favorites
+ */
 function updateFavoriteUI(isFavorited) {
   const btnText = elements.favoriteBtn?.querySelector('.js-favorites-text');
   if (!btnText) return;
@@ -130,6 +183,10 @@ function updateFavoriteUI(isFavorited) {
 
 // ---------------- RATING ----------------
 
+/**
+ * Відкриваю модалку рейтингу,
+ * попередньо закривши exercise modal
+ */
 function handleRatingClick() {
   if (!activeExercise) return;
 
@@ -139,6 +196,9 @@ function handleRatingClick() {
 
 // ---------------- EVENTS ----------------
 
+/**
+ * Закриття по кліку на overlay або кнопку close
+ */
 function handleModalClick(e) {
   if (
     e.target.classList.contains('js-close-modal') ||
@@ -148,6 +208,9 @@ function handleModalClick(e) {
   }
 }
 
+/**
+ * Закриття по Escape
+ */
 function handleEscKey(e) {
   if (e.key === 'Escape') {
     closeExerciseModal();

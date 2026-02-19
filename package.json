@@ -1,14 +1,16 @@
 {
-  "name": "vanilla-app-template",
+  "name": "js-course-work-babiian-serhii",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build --base=/js-course-work/",
+    "build": "vite build --base=/js-course-work-babiian-serhii/",
     "preview": "vite preview",
     "deploy": "npm run build && gh-pages -d dist"
   },
+  "author": "Serhii Babiian",
+  "license": "ISC",
   "devDependencies": {
     "gh-pages": "^6.3.0",
     "glob": "^11.0.0",
@@ -17,8 +19,6 @@
     "sass": "^1.97.3",
     "vite": "^5.4.6"
   },
-  "author": "Yevhenii Kucheruk",
-  "license": "ISC",
   "dependencies": {
     "modern-normalize": "^3.0.1",
     "vite-plugin-full-reload": "^1.2.0",

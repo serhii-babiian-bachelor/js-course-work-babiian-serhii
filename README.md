@@ -48,4 +48,4 @@ npm install
 Запустити dev-сервер:
 npm run dev
 
-Автор 
+Автор Babiian Serhii

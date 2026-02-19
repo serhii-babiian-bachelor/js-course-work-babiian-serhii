@@ -4,19 +4,35 @@ import { getFavorites } from './favorites.js';
 import runnerIcon from '../images/svg/runner-icon-light.svg';
 import arrowIcon from '../images/svg/arrow.svg';
 
+// Я зберігаю активний фільтр (Muscles / Body parts / Equipment),
+// щоб правильно будувати запити та UI
 let currentFilter = 'Muscles';
+
+// Я зберігаю активну категорію (наприклад: "abs", "back", "cardio"),
+// щоб працював пошук і пагінація всередині категорії
 let currentCategory = null;
 
+// Базові DOM-контейнери для карток, пагінації та форми пошуку
 const cardsContainer = document.getElementById('js-exercises-container');
 const paginationContainer = document.getElementById('js-exercises-pagination');
 const searchForm = document.getElementById('js-exercises-search');
 
+// ---------------- UI HELPERS (мої helper-и) ----------------
+
+/**
+ * Я керую видимістю пошуку (показую тільки коли відкрили категорію).
+ */
 function toggleSearch(show) {
   if (searchForm) {
     searchForm.style.display = show ? 'flex' : 'none';
   }
 }
 
+/**
+ * Я оновлюю breadcrumbs:
+ * - якщо категорія є → показую назву
+ * - якщо категорії немає → ховаю
+ */
 function updateBreadcrumbs(category = null) {
   const breadcrumbCurrent = document.querySelector('.js-breadcrumb-current');
   const breadcrumbDivider = document.querySelector('.js-breadcrumb-divider');
@@ -33,24 +49,39 @@ function updateBreadcrumbs(category = null) {
   }
 }
 
+// ---------------- SEARCH (мій пошук) ----------------
+
+/**
+ * Я підключаю submit форми пошуку:
+ * якщо ми всередині категорії — роблю запит з keyword і оновлюю картки
+ */
 export function initSearch() {
   const form = document.getElementById('js-exercises-search');
   const input = document.getElementById('js-exercises-search-input');
   if (!form || !input) return;
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', e => {
     e.preventDefault();
     const keyword = input.value.trim();
+
+    // Пошук працює тільки в режимі категорії
     if (currentCategory) {
       loadExercisesByCategory(currentCategory, 1, keyword);
     }
   });
 }
 
+// ---------------- EVENTS (делегування кліків) ----------------
+
+/**
+ * Я використовую делегування подій:
+ * - якщо клік по category card → відкриваю вправи в категорії
+ * - якщо клік по exercise card → відкриваю модалку вправи
+ */
 export function initCardsEventListener() {
   if (!cardsContainer) return;
 
-  cardsContainer.addEventListener('click', (e) => {
+  cardsContainer.addEventListener('click', e => {
     const card = e.target.closest('[data-category-name], [data-exercise-id]');
     if (!card) return;
 
@@ -65,22 +96,35 @@ export function initCardsEventListener() {
   });
 }
 
+// ---------------- LOAD FILTER CARDS (моє завантаження фільтрів) ----------------
+
+/**
+ * Завантажую картки фільтрів (Muscles / Body parts / Equipment).
+ * Тут я:
+ * - скидаю currentCategory
+ * - приховую пошук і breadcrumbs
+ * - обираю limit залежно від ширини екрана
+ */
 export async function loadExerciseCards(filter, page = 1, isPageChange = false) {
   currentFilter = filter;
   currentCategory = null;
 
   const limit = window.innerWidth < 768 ? 9 : 12;
 
+  // Якщо це не зміна сторінки — скидаю UI
   if (!isPageChange) {
     toggleSearch(false);
     updateBreadcrumbs(null);
+
     const searchInput = document.getElementById('js-exercises-search-input');
     if (searchInput) searchInput.value = '';
   }
 
   try {
     const response = await fetch(
-      `https://your-energy.b.goit.study/api/filters?filter=${encodeURIComponent(filter)}&page=${page}&limit=${limit}`
+      `https://your-energy.b.goit.study/api/filters?filter=${encodeURIComponent(
+        filter
+      )}&page=${page}&limit=${limit}`
     );
     if (!response.ok) throw new Error('Failed to load filters');
 
@@ -92,14 +136,26 @@ export async function loadExerciseCards(filter, page = 1, isPageChange = false) 
     renderCards(results, 'category');
     renderPagination(totalPages, page, filter, 'category');
   } catch (err) {
+    // ⚠️ перед здачею краще прибрати console.error (критерій)
     console.error(err);
+
     if (cardsContainer) {
-      cardsContainer.innerHTML = '<p class="exercises__empty">Failed to load data.</p>';
+      cardsContainer.innerHTML =
+        '<p class="exercises__empty">Failed to load data.</p>';
     }
     if (paginationContainer) paginationContainer.innerHTML = '';
   }
 }
 
+// ---------------- LOAD EXERCISES (моє завантаження вправ у категорії) ----------------
+
+/**
+ * Завантажую список вправ для вибраної категорії.
+ * - показую пошук
+ * - оновлюю breadcrumbs
+ * - будую queryParam залежно від currentFilter
+ * - додаю keyword при пошуку
+ */
 export async function loadExercisesByCategory(category, page = 1, keyword = '') {
   currentCategory = category;
 
@@ -107,8 +163,10 @@ export async function loadExercisesByCategory(category, page = 1, keyword = '') 
   updateBreadcrumbs(category);
 
   const searchInput = document.getElementById('js-exercises-search-input');
-  const currentKeyword = keyword || (searchInput ? searchInput.value.trim() : '');
+  const currentKeyword =
+    keyword || (searchInput ? searchInput.value.trim() : '');
 
+  // Мапа для API параметрів (бо назви кнопок не = назви query)
   const queryMap = {
     Muscles: 'muscles',
     'Body parts': 'bodypart',
@@ -119,10 +177,9 @@ export async function loadExercisesByCategory(category, page = 1, keyword = '') 
   const limit = window.innerWidth > 767 ? 10 : 8;
 
   try {
-    let url =
-      `https://your-energy.b.goit.study/api/exercises?${queryParam}=${encodeURIComponent(
-        (category || '').toLowerCase()
-      )}&page=${page}&limit=${limit}`;
+    let url = `https://your-energy.b.goit.study/api/exercises?${queryParam}=${encodeURIComponent(
+      (category || '').toLowerCase()
+    )}&page=${page}&limit=${limit}`;
 
     if (currentKeyword) url += `&keyword=${encodeURIComponent(currentKeyword)}`;
 
@@ -137,14 +194,23 @@ export async function loadExercisesByCategory(category, page = 1, keyword = '') 
     renderCards(results, 'exercise');
     renderPagination(totalPages, page, category, 'exercise');
   } catch (err) {
+    // ⚠️ перед здачею краще прибрати console.error (критерій)
     console.error(err);
+
     if (cardsContainer) {
-      cardsContainer.innerHTML = '<p class="exercises__empty">No exercises found.</p>';
+      cardsContainer.innerHTML =
+        '<p class="exercises__empty">No exercises found.</p>';
     }
     if (paginationContainer) paginationContainer.innerHTML = '';
   }
 }
 
+// ---------------- PAGINATION (моя пагінація) ----------------
+
+/**
+ * Рендерю пагінацію з "..." між сторінками.
+ * Працює і для категорій, і для вправ.
+ */
 export function renderPagination(totalPages, currentPage, filterOrCategory, type) {
   if (!paginationContainer) return;
 
@@ -170,7 +236,9 @@ export function renderPagination(totalPages, currentPage, filterOrCategory, type
 
       buttons += `
         <button
-          class="exercises__content__main__cards__pagination__btn ${i === pageNum ? 'is-active' : ''}"
+          class="exercises__content__main__cards__pagination__btn ${
+            i === pageNum ? 'is-active' : ''
+          }"
           data-page="${i}"
           type="button"
         >
@@ -183,8 +251,11 @@ export function renderPagination(totalPages, currentPage, filterOrCategory, type
 
   paginationContainer.innerHTML = buttons;
 
-  paginationContainer.onclick = (e) => {
-    const btn = e.target.closest('.exercises__content__main__cards__pagination__btn');
+  // Я навішую обробник кліку по пагінації
+  paginationContainer.onclick = e => {
+    const btn = e.target.closest(
+      '.exercises__content__main__cards__pagination__btn'
+    );
     if (!btn) return;
 
     const page = Number(btn.dataset.page) || 1;
@@ -195,6 +266,7 @@ export function renderPagination(totalPages, currentPage, filterOrCategory, type
       loadExercisesByCategory(filterOrCategory, page);
     }
 
+    // Плавно скролю до секції вправ
     const section = document.querySelector('.exercises');
     if (section) {
       window.scrollTo({
@@ -205,14 +277,21 @@ export function renderPagination(totalPages, currentPage, filterOrCategory, type
   };
 }
 
+// ---------------- RENDER CARDS (мій рендер) ----------------
+
+/**
+ * Я рендерю або category cards, або exercise cards.
+ */
 function renderCards(data, type) {
   if (!cardsContainer) return;
 
   if (!data || data.length === 0) {
-    cardsContainer.innerHTML = '<p class="exercises__empty">No exercises found.</p>';
+    cardsContainer.innerHTML =
+      '<p class="exercises__empty">No exercises found.</p>';
     return;
   }
 
+  // Перемикаю клас контейнера, щоб стилі були різні
   if (type === 'exercise') {
     cardsContainer.classList.add('is-exercise-view');
   } else {
@@ -220,10 +299,15 @@ function renderCards(data, type) {
   }
 
   cardsContainer.innerHTML = data
-    .map((item) => (type === 'category' ? createCategoryCard(item) : createExerciseCard(item)))
+    .map(item =>
+      type === 'category' ? createCategoryCard(item) : createExerciseCard(item)
+    )
     .join('');
 }
 
+/**
+ * Шаблон картки категорії
+ */
 function createCategoryCard({ name, filter, imgURL }) {
   return `
     <li class="exercises__content__main__cards__cards-item" data-category-name="${name}">
@@ -235,8 +319,12 @@ function createCategoryCard({ name, filter, imgURL }) {
     </li>`;
 }
 
+/**
+ * Шаблон картки вправи
+ */
 function createExerciseCard(exercise) {
-  const ratingValue = typeof exercise.rating === 'number' ? exercise.rating.toFixed(1) : '0.0';
+  const ratingValue =
+    typeof exercise.rating === 'number' ? exercise.rating.toFixed(1) : '0.0';
 
   return `
     <li>
@@ -271,6 +359,11 @@ function createExerciseCard(exercise) {
     </li>`;
 }
 
+// ---------------- PAGE MODES (home / favorites) ----------------
+
+/**
+ * Перехід на головну (звичайний режим)
+ */
 export function switchToHome() {
   const exercisesSection = document.querySelector('.exercises');
   if (exercisesSection) exercisesSection.classList.remove('is-favorites-page');
@@ -281,6 +374,12 @@ export function switchToHome() {
   loadExerciseCards('Muscles', 1);
 }
 
+/**
+ * Перехід у favorites:
+ * - ховаю фільтри і пошук
+ * - підтягаю з localStorage
+ * - якщо порожньо → показую повідомлення
+ */
 export function switchToFavorites() {
   const exercisesSection = document.querySelector('.exercises');
   if (exercisesSection) exercisesSection.classList.add('is-favorites-page');
@@ -295,7 +394,7 @@ export function switchToFavorites() {
 
   const rawData = getFavorites();
   const favoriteData = Array.isArray(rawData)
-    ? rawData.filter((item) => typeof item === 'object' && item !== null && item._id)
+    ? rawData.filter(item => typeof item === 'object' && item !== null && item._id)
     : [];
 
   if (favoriteData.length === 0) {
@@ -310,27 +409,33 @@ export function switchToFavorites() {
     return;
   }
 
-  const validData = favoriteData.filter((item) => item && typeof item === 'object');
+  const validData = favoriteData.filter(item => item && typeof item === 'object');
 
   if (cardsContainer) {
     cardsContainer.classList.add('is-exercise-view');
-    cardsContainer.innerHTML = validData.map((item) => createExerciseCard(item)).join('');
+    cardsContainer.innerHTML = validData.map(item => createExerciseCard(item)).join('');
   }
 
   if (paginationContainer) paginationContainer.innerHTML = '';
 }
 
+// ---------------- FILTER BUTTONS (моє перемикання фільтрів) ----------------
+
+/**
+ * Я підключаю кнопки фільтрів (Muscles / Body parts / Equipment)
+ * та перемикаю active-клас + роблю перезавантаження карток
+ */
 export function initFilters() {
   const filtersGroup = document.querySelector('.exercises__filters-group');
   if (!filtersGroup) return;
 
-  filtersGroup.addEventListener('click', (e) => {
+  filtersGroup.addEventListener('click', e => {
     const target = e.target.closest('.exercises__filters-group-item');
     if (!target) return;
 
     if (!target.classList.contains('exercises__filters-group-item--active')) {
       const buttons = filtersGroup.querySelectorAll('.exercises__filters-group-item');
-      buttons.forEach((btn) => btn.classList.remove('exercises__filters-group-item--active'));
+      buttons.forEach(btn => btn.classList.remove('exercises__filters-group-item--active'));
 
       target.classList.add('exercises__filters-group-item--active');
 

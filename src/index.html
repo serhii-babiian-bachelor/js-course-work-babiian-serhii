@@ -1,30 +1,43 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your Energy - Get Body in shape, Stay healthy</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <link rel="icon" type="image/svg+xml" href="./images/favicon.png" />
+    <title>Your Energy - Get Body in shape, Stay healthy</title>
+    <meta
+      name="description"
+      content="Your Energy — workout and healthy lifestyle app. Find exercises by muscles, body parts and equipment."
+    />
 
-  <link rel="stylesheet" href="./css/main.scss">
-</head>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="./images/favicon.png" />
+    <!-- Якщо маєш favicon.ico, додай ще так:
+    <link rel="icon" href="./images/favicon.ico" sizes="any" />
+    -->
 
-<body>
-  <load src="./partials/header.html" />
+    <!-- Якщо шрифти з Google Fonts — розкоментуй:
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    -->
 
-  <main>
-    <load src="./partials/home.html" />
-    
-    <load src="./partials/exercises.html" />
-  </main>
+    <link rel="stylesheet" href="./css/main.scss" />
+  </head>
 
-  <load src="./partials/footer.html" />
+  <body>
+    <load src="./partials/header.html" />
 
-  <load src="./partials/exercise-modal.html" />
-  <load src="./partials/rating-modal.html" />
-  <load src="./partials/global-notification.html" />
+    <main>
+      <load src="./partials/home.html" />
+      <load src="./partials/exercises.html" />
+    </main>
 
-  <script type="module" src="./main.js"></script>
-</body>
+    <load src="./partials/footer.html" />
+
+    <load src="./partials/exercise-modal.html" />
+    <load src="./partials/rating-modal.html" />
+    <load src="./partials/global-notification.html" />
+
+    <script type="module" src="./main.js"></script>
+  </body>
 </html>
