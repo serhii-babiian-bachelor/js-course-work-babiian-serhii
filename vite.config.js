@@ -6,7 +6,7 @@ import SortCss from 'postcss-sort-media-queries';
 
 export default defineConfig(({ command }) => {
   return {
-    base: '/js-course-work/',
+    base: '/js-course-work-babiian-serhii/',
     define: {
       [command === 'serve' ? 'global' : '_global']: {},
     },
